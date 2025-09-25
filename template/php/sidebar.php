@@ -27,13 +27,19 @@
                     <i class="fas fa-clipboard-list mr-3 w-5 text-center text-gray-500"></i>
                     <span> grade weighting setup</span>
                 </a>
-                <a href="#" class="sidebar-item flex items-center px-2 py-2 text-gray-700 rounded-lg mb-1">
+                <a href="module_3_curriculum_builder.php" class="sidebar-item flex items-center px-2 py-2 text-gray-700 rounded-lg mb-1">
                     <i class="fas fa-book mr-3 w-5 text-center text-gray-500"></i>
-                    <span>Curriculum</span>
+                    <span>Curriculum Builder</span>
                 </a>
-                <a href="#" class="sidebar-item flex items-center px-2 py-2 text-gray-700 rounded-lg mb-1">
+                <a href="module_4_elective_manager.php" class="sidebar-item flex items-center px-2 py-2 text-gray-700 rounded-lg mb-1">
                     <i class="fas fa-certificate mr-3 w-5 text-center text-gray-500"></i>
-                    <span>Accreditation</span>
+                    <span>Elective Manager</span>
+                    <span class="ml-auto bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">3 Updates</span>
+                </a>
+
+                <a href="module_5_subject_offering_history.php" class="sidebar-item flex items-center px-2 py-2 text-gray-700 rounded-lg mb-1">
+                    <i class="fas fa-certificate mr-3 w-5 text-center text-gray-500"></i>
+                    <span>Subject Offering</span>
                     <span class="ml-auto bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">3 Updates</span>
                 </a>
             </div>
