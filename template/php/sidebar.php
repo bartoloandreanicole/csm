@@ -18,28 +18,43 @@
 
             <div class="mb-4">
                 <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider px-2 mb-1">Management</p>
-                <a href="module_1_pre_requisite.php" class="sidebar-item flex items-center px-2 py-2 text-gray-700 rounded-lg mb-1">
-                    <i class="fas fa-user-graduate mr-3 w-5 text-center text-gray-500"></i>
-                    <span>Pre Requisite</span>
-                    <span class="ml-auto bg-indigo-100 text-indigo-800 text-xs px-2 py-1 rounded-full">24 New</span>
-                </a>
-                <a href="module_2_grade_weightening.php" class="sidebar-item flex items-center px-2 py-2 text-gray-700 rounded-lg mb-1">
+                <details class="group">
+                    <summary class="sidebar-item flex items-center px-2 py-2 text-gray-700 rounded-lg mb-1 cursor-pointer list-none">
+                        <i class="fas fa-user-graduate mr-3 w-5 text-center text-gray-500"></i>
+                        <span>Curriculum Builder</span>
+                        <span class="ml-auto flex items-center gap-2">
+                            <span class="bg-indigo-100 text-indigo-800 text-xs px-2 py-1 rounded-full">24 New</span>
+                            <i class="fas fa-chevron-down text-gray-400 transition-transform duration-200 group-open:rotate-180"></i>
+                        </span>
+                    </summary>
+                    <div class="pl-9 pr-2 py-1 space-y-1">
+                        <a href="sub_module_1__admin_curriculum_builder.php" class="flex items-center px-2 py-2 text-gray-600 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg">
+                            <i class="far fa-circle mr-3 w-5 text-center text-gray-400"></i>
+                            <span>Program Builder</span>
+                        </a>
+                        <a href="sub_module_1.2__admin_curriculum_builder.php" class="flex items-center px-2 py-2 text-gray-600 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg">
+                            <i class="far fa-circle mr-3 w-5 text-center text-gray-400"></i>
+                            <span>Course Builder</span>
+                        </a>
+                    </div>
+                </details>
+                <a href="sub_module_2_subject_mapping.php" class="sidebar-item flex items-center px-2 py-2 text-gray-700 rounded-lg mb-1">
                     <i class="fas fa-clipboard-list mr-3 w-5 text-center text-gray-500"></i>
-                    <span> grade weighting setup</span>
+                    <span>Subject Mapping</span>
                 </a>
-                <a href="module_3_curriculum_builder.php" class="sidebar-item flex items-center px-2 py-2 text-gray-700 rounded-lg mb-1">
+                <a href="sub_module_3_admin_configuration.php" class="sidebar-item flex items-center px-2 py-2 text-gray-700 rounded-lg mb-1">
                     <i class="fas fa-book mr-3 w-5 text-center text-gray-500"></i>
-                    <span>Curriculum Builder</span>
+                    <span>Pre Requisite</span>
                 </a>
-                <a href="module_4_elective_manager.php" class="sidebar-item flex items-center px-2 py-2 text-gray-700 rounded-lg mb-1">
+                <a href="sub_module_4_admin_elective_manager.php" class="sidebar-item flex items-center px-2 py-2 text-gray-700 rounded-lg mb-1">
                     <i class="fas fa-certificate mr-3 w-5 text-center text-gray-500"></i>
                     <span>Elective Manager</span>
                     <span class="ml-auto bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">3 Updates</span>
                 </a>
 
-                <a href="module_5_subject_offering_history.php" class="sidebar-item flex items-center px-2 py-2 text-gray-700 rounded-lg mb-1">
+                <a href="sub_module_5_course_strand_admin.php" class="sidebar-item flex items-center px-2 py-2 text-gray-700 rounded-lg mb-1">
                     <i class="fas fa-certificate mr-3 w-5 text-center text-gray-500"></i>
-                    <span>Subject Offering</span>
+                    <span>Course/Strand Assignment</span>
                     <span class="ml-auto bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">3 Updates</span>
                 </a>
             </div>
