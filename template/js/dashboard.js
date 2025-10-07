@@ -1,274 +1,324 @@
-document.addEventListener('DOMContentLoaded', () => {
-    const modal = document.getElementById('prerequisiteModal');
-    const addButtons = document.querySelectorAll('.btn-add');
-    const closeModalButtons = document.querySelectorAll('.close-modal');
-    const programSelect = document.querySelector('select');
-    const saveAllBtn = document.querySelector('.bg-blue-600');
-    
-    let currentSubjectId = null;
-    let allData = {};
+// API Configuration
+const API_BASE = 'php/dashboard_backend.php';
 
-    // API Base URL
-    const API_BASE = 'php/module_1_pre_requisite_backend.php';
+// Global chart data storage
+let chartData = {
+    programStatus: { data: [], labels: [], colors: [] },
+    subjectTrends: { labels: [], data: [] },
+    popularSubjects: { labels: [], data: [] },
+    dashboardStats: {}
+};
 
-    // Initialize the page
-    async function initializePage() {
-        try {
-            showLoading();
-            await loadAllData();
-            populatePrograms();
-            populateSubjectsTable();
-            hideLoading();
-        } catch (error) {
-            console.error('Error initializing page:', error);
-            showError('Failed to load data');
+/**
+ * Fetch data from the backend API
+ */
+async function fetchDashboardData() {
+    try {
+        // Fetch dashboard statistics
+        const statsResponse = await fetch(`${API_BASE}?action=dashboard_stats`);
+        const statsResult = await statsResponse.json();
+        
+        if (statsResult.success) {
+            chartData.dashboardStats = statsResult.data;
+            updateDashboardStats(statsResult.data);
         }
-    }
-
-    // Load all data from backend
-    async function loadAllData() {
-        const response = await fetch(API_BASE);
-        const result = await response.json();
         
-        if (result.success) {
-            allData = result.data;
-        } else {
-            throw new Error(result.error || 'Failed to load data');
+        // Fetch program status chart data
+        const programResponse = await fetch(`${API_BASE}?action=program_status_chart`);
+        const programResult = await programResponse.json();
+        
+        if (programResult.success) {
+            chartData.programStatus = programResult.data;
         }
-    }
-
-    // Populate programs dropdown
-    function populatePrograms() {
-        const programOptions = allData.programs.map(program => 
-            `<option value="${program.id}">${program.program_name}</option>`
-        ).join('');
         
-        programSelect.innerHTML = `
-            <option selected>Choose a program...</option>
-            ${programOptions}
-        `;
-    }
-
-    // Populate subjects table
-    function populateSubjectsTable() {
-        const tbody = document.querySelector('tbody');
-        const selectedProgramId = programSelect.value;
+        // Fetch subject trends chart data
+        const trendsResponse = await fetch(`${API_BASE}?action=subject_trends_chart`);
+        const trendsResult = await trendsResponse.json();
         
-        let filteredSubjects = allData.subjects;
-        if (selectedProgramId && selectedProgramId !== 'Choose a program...') {
-            filteredSubjects = allData.subjects.filter(subject => 
-                subject.program_id == selectedProgramId
-            );
+        if (trendsResult.success) {
+            chartData.subjectTrends = trendsResult.data;
         }
-
-        const tableRows = filteredSubjects.map(subject => {
-            const prerequisiteData = allData.prerequisites.find(p => p.subject_id == subject.id);
-            const prerequisites = prerequisiteData ? prerequisiteData.prerequisites || 'None' : 'None';
-            
-            return `
-                <tr>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${subject.subject_code}</td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${subject.subject_name}</td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${prerequisites}</td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                        <button type="button" class="btn-add bg-green-500 text-white font-bold py-2 px-4 rounded-full hover:bg-green-600 transition-colors duration-200 focus:outline-none" data-subject-id="${subject.id}" data-subject-name="${subject.subject_name}">
-                            <i class="fas fa-plus-circle mr-1"></i>add prerequisite
-                        </button>
-                    </td>
-                </tr>
-            `;
-        }).join('');
-
-        tbody.innerHTML = tableRows;
         
-        // Re-attach event listeners to new buttons
-        attachButtonListeners();
-    }
-
-    // Attach event listeners to dynamically created buttons
-    function attachButtonListeners() {
-        const newAddButtons = document.querySelectorAll('.btn-add');
-        newAddButtons.forEach(button => {
-            button.addEventListener('click', (e) => {
-                currentSubjectId = e.target.closest('.btn-add').dataset.subjectId;
-                const subjectName = e.target.closest('.btn-add').dataset.subjectName;
-                openPrerequisiteModal(currentSubjectId, subjectName);
-            });
-        });
-    }
-
-    // Open prerequisite modal
-    async function openPrerequisiteModal(subjectId, subjectName) {
-        try {
-            // Update modal title
-            const modalTitle = modal.querySelector('h5');
-            modalTitle.textContent = `Configure Prerequisites for: ${subjectName}`;
-            
-            // Load available subjects for prerequisites
-            await loadAvailableSubjects(subjectId);
-            
-            // Load current prerequisites
-            await loadCurrentPrerequisites(subjectId);
-            
-            showModal();
-        } catch (error) {
-            console.error('Error opening modal:', error);
-            showError('Failed to load prerequisite data');
+        // Fetch popular subjects chart data
+        const popularResponse = await fetch(`${API_BASE}?action=popular_subjects_chart`);
+        const popularResult = await popularResponse.json();
+        
+        if (popularResult.success) {
+            chartData.popularSubjects = popularResult.data;
         }
-    }
-
-    // Load available subjects for dropdown
-    async function loadAvailableSubjects(excludeSubjectId) {
-        const subjectSelect = modal.querySelector('select');
-        const availableSubjects = allData.subjects.filter(subject => 
-            subject.id != excludeSubjectId
-        );
         
-        const options = availableSubjects.map(subject => 
-            `<option value="${subject.id}">${subject.subject_code} - ${subject.subject_name}</option>`
-        ).join('');
-        
-        subjectSelect.innerHTML = `
-            <option selected>Select Subject...</option>
-            ${options}
-        `;
-    }
-
-    // Load current prerequisites
-    async function loadCurrentPrerequisites(subjectId) {
-        try {
-            const response = await fetch(`${API_BASE}?action=subject_prerequisites&subject_id=${subjectId}`);
-            const result = await response.json();
-            
-            if (result.success) {
-                const currentInput = modal.querySelector('input[readonly]');
-                const prerequisites = result.data.map(p => p.prerequisite_code).join(', ');
-                currentInput.value = prerequisites || 'None';
+    } catch (error) {
+        console.error('Error fetching dashboard data:', error);
+        // Use fallback data if API fails
+        chartData = {
+            programStatus: {
+                data: [8, 2, 5],
+                labels: ['Active', 'In Development', 'Archived'],
+                colors: ['#16a34a', '#facc15', '#6b7280']
+            },
+            subjectTrends: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                data: [3, 4, 5, 3, 5, 7, 5, 7, 4, 3, 4, 5]
+            },
+            popularSubjects: {
+                labels: ['Intro to Programming', 'Calculus I', 'English Comp', 'Database Systems', 'Physics I'],
+                data: [240, 210, 190, 170, 160]
             }
-        } catch (error) {
-            console.error('Error loading current prerequisites:', error);
-        }
+        };
     }
+}
 
-    // Add prerequisite to list
-    async function addPrerequisiteToList() {
-        const subjectSelect = modal.querySelector('select');
-        const selectedSubjectId = subjectSelect.value;
-        
-        if (!selectedSubjectId || selectedSubjectId === 'Select Subject...') {
-            showError('Please select a subject');
-            return;
+/**
+ * Update dashboard statistics cards with real data
+ */
+function updateDashboardStats(stats) {
+    try {
+        // Update Total Programs card
+        if (stats.total_programs) {
+            const totalPrograms = document.querySelector('.text-3xl.font-bold.text-gray-900');
+            if (totalPrograms) {
+                totalPrograms.textContent = stats.total_programs.total;
+            }
+            
+            const programDetails = document.querySelector('.text-sm.text-gray-500.mb-2');
+            if (programDetails) {
+                programDetails.textContent = `(Active:${stats.total_programs.active} Dev:${stats.total_programs.dev})`;
+            }
         }
+        
+        // Update Total Subjects card
+        if (stats.total_subjects) {
+            const totalSubjectsElements = document.querySelectorAll('.text-3xl.font-bold.text-gray-900');
+            if (totalSubjectsElements[1]) {
+                totalSubjectsElements[1].textContent = stats.total_subjects.total;
+            }
+            
+            const subjectDetails = document.querySelectorAll('.text-sm.text-gray-500.mb-2');
+            if (subjectDetails[1]) {
+                subjectDetails[1].textContent = `(Core:${stats.total_subjects.core} Elective:${stats.total_subjects.elective})`;
+            }
+        }
+        
+        // Update Active Programs card
+        if (stats.active_programs) {
+            const activePrograms = document.querySelectorAll('.text-3xl.font-bold.text-gray-900');
+            if (activePrograms[2]) {
+                activePrograms[2].textContent = stats.active_programs.count;
+            }
+        }
+        
+        // Update Subjects Without Prerequisites card
+        if (stats.subjects_without_prereq) {
+            const noPrereqSubjects = document.querySelectorAll('.text-3xl.font-bold.text-gray-900');
+            if (noPrereqSubjects[3]) {
+                noPrereqSubjects[3].textContent = stats.subjects_without_prereq.count;
+            }
+        }
+        
+    } catch (error) {
+        console.error('Error updating dashboard stats:', error);
+    }
+}
 
-        try {
-            const response = await fetch(`${API_BASE}?action=add_prerequisite`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
+/**
+ * Initializes and renders the Program Status Donut Chart.
+ */
+function renderProgramStatusChart() {
+    const ctx = document.getElementById('programStatusChart')?.getContext('2d');
+    if (!ctx) return console.error('Program Status Chart canvas not found.');
+
+    // Chart object is globally available because it's loaded via CDN script tag in HTML
+    new Chart(ctx, { 
+        type: 'doughnut',
+        data: {
+            labels: chartData.programStatus.labels,
+            datasets: [{
+                data: chartData.programStatus.data,
+                backgroundColor: chartData.programStatus.colors,
+                borderWidth: 0,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '75%', // Make it a donut chart
+            plugins: {
+                legend: {
+                    display: false, // Legend is displayed manually in HTML
                 },
-                body: JSON.stringify({
-                    subject_id: currentSubjectId,
-                    prerequisite_subject_id: selectedSubjectId
-                })
-            });
-
-            const result = await response.json();
-            
-            if (result.success) {
-                showSuccess('Prerequisite added successfully');
-                await loadCurrentPrerequisites(currentSubjectId);
-                await loadAllData(); // Refresh main table data
-                populateSubjectsTable();
-            } else {
-                showError(result.error || 'Failed to add prerequisite');
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            let label = context.label || '';
+                            if (label) {
+                                label += ': ';
+                            }
+                            label += Math.round(context.parsed) + '%';
+                            return label;
+                        }
+                    }
+                }
             }
-        } catch (error) {
-            console.error('Error adding prerequisite:', error);
-            showError('Failed to add prerequisite');
         }
-    }
+    });
+}
 
-    // Save all changes
-    async function saveAllChanges() {
-        try {
-            showLoading();
-            showSuccess('All changes saved successfully');
-            hideLoading();
-        } catch (error) {
-            console.error('Error saving changes:', error);
-            showError('Failed to save changes');
-            hideLoading();
-        }
-    }
+/**
+ * Initializes and renders the Subject Trends Line Chart.
+ */
+function renderSubjectTrendsChart() {
+    const ctx = document.getElementById('subjectTrendsChart')?.getContext('2d');
+    if (!ctx) return console.error('Subject Trends Chart canvas not found.');
 
-    // Utility functions
-    function showModal() {
-        if (modal) {
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-    }
-
-    function hideModal() {
-        if (modal) {
-            modal.classList.remove('flex');
-            modal.classList.add('hidden');
-        }
-    }
-
-    function showLoading() {
-        console.log('Loading...');
-    }
-
-    function hideLoading() {
-        console.log('Loading complete');
-    }
-
-    function showError(message) {
-        alert(`Error: ${message}`);
-    }
-
-    function showSuccess(message) {
-        alert(`Success: ${message}`);
-    }
-
-    // Basic modal functionality (fallback)
-    if (modal && addButtons.length > 0) {
-        // Event listeners for existing buttons
-        addButtons.forEach(button => {
-            button.addEventListener('click', () => {
-                showModal();
-            });
-        });
-
-        closeModalButtons.forEach(button => {
-            button.addEventListener('click', hideModal);
-        });
-
-        // Close modal when clicking outside
-        modal.addEventListener('click', (e) => {
-            if (e.target === modal) {
-                hideModal();
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: chartData.subjectTrends.labels,
+            datasets: [{
+                label: 'Subjects Added',
+                data: chartData.subjectTrends.data,
+                borderColor: '#2563eb', // chart-blue
+                backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                fill: false,
+                tension: 0.3,
+                pointBackgroundColor: '#2563eb',
+                pointBorderColor: '#fff',
+                pointHoverRadius: 8,
+                borderWidth: 2,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top',
+                    align: 'start',
+                    labels: {
+                        boxWidth: 12,
+                        boxHeight: 12,
+                        usePointStyle: true,
+                    }
+                },
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 7, // Max value based on the image
+                    ticks: {
+                        stepSize: 1
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    }
+                }
             }
-        });
-    }
+        }
+    });
+}
 
-    // Event listeners
-    if (programSelect) {
-        programSelect.addEventListener('change', populateSubjectsTable);
-    }
+/**
+ * Initializes and renders the Popular Subjects Horizontal Bar Chart.
+ */
+function renderPopularSubjectsChart() {
+    const ctx = document.getElementById('popularSubjectsChart')?.getContext('2d');
+    if (!ctx) return console.error('Popular Subjects Chart canvas not found.');
 
-    // Add to list button in modal
-    const addToListBtn = modal ? modal.querySelector('.bg-blue-600') : null;
-    if (addToListBtn) {
-        addToListBtn.addEventListener('click', addPrerequisiteToList);
-    }
+    // Reverse data and labels to match the image's top-to-bottom order (Intro to Programming on top)
+    const labels = [...chartData.popularSubjects.labels].reverse();
+    const data = [...chartData.popularSubjects.data].reverse();
 
-    // Save all changes button
-    if (saveAllBtn) {
-        saveAllBtn.addEventListener('click', saveAllChanges);
-    }
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                data: data,
+                backgroundColor: '#3b82f6', // stat-blue
+                borderSkipped: false, // Ensure corners are applied
+                borderRadius: 4,
+                barPercentage: 0.8,
+                categoryPercentage: 0.9,
+            }]
+        },
+        options: {
+            indexAxis: 'y', // Make it horizontal
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                }
+            },
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    max: 250, // Max value based on the image
+                    ticks: {
+                        stepSize: 50,
+                        callback: function(value) {
+                            return value;
+                        }
+                    }
+                },
+                y: {
+                    grid: {
+                        display: false
+                    }
+                }
+            }
+        }
+    });
+}
 
-    // Initialize the page
-    initializePage();
+// Initialize dashboard when DOM is loaded
+document.addEventListener('DOMContentLoaded', async function() {
+    try {
+        // Show loading state
+        showLoadingState();
+        
+        // Fetch data from backend
+        await fetchDashboardData();
+        
+        // Render all charts with real data
+        renderProgramStatusChart();
+        renderSubjectTrendsChart();
+        renderPopularSubjectsChart();
+        
+        // Hide loading state
+        hideLoadingState();
+        
+    } catch (error) {
+        console.error('Error initializing dashboard:', error);
+        hideLoadingState();
+        
+        // Render charts with fallback data
+        renderProgramStatusChart();
+        renderSubjectTrendsChart();
+        renderPopularSubjectsChart();
+    }
 });
+
+/**
+ * Show loading state for dashboard
+ */
+function showLoadingState() {
+    const cards = document.querySelectorAll('.text-3xl.font-bold.text-gray-900');
+    cards.forEach(card => {
+        card.textContent = '...';
+    });
+}
+
+/**
+ * Hide loading state for dashboard
+ */
+function hideLoadingState() {
+    // Loading state will be replaced by actual data
+    console.log('Dashboard loaded successfully');
+}

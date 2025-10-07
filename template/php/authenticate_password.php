@@ -1,23 +1,36 @@
 <?php
 session_start();
-require 'db.php';
-require '../PHPMailer/src/PHPMailer.php';
-require '../PHPMailer/src/SMTP.php';
-require '../PHPMailer/src/Exception.php';
+require_once 'db_connection.php';
+// Document routing for deployment - PHPMailer dependencies
+$base_path = $_SERVER['DOCUMENT_ROOT'] . '/CRAD/template/PHPMailer/src/';
+$phpmailer_path = dirname(__DIR__) . '/PHPMailer/src/';
+
+// Try deployment path first, fallback to development path
+if (file_exists($base_path . 'Exception.php')) {
+    require $base_path . 'Exception.php';
+    require $base_path . 'PHPMailer.php';
+    require $base_path . 'SMTP.php';
+} elseif (file_exists($phpmailer_path . 'Exception.php')) {
+    require $phpmailer_path . 'Exception.php';
+    require $phpmailer_path . 'PHPMailer.php';
+    require $phpmailer_path . 'SMTP.php';
+}
 
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
-if (!isset($_SESSION['Login_ID'])) {
+if (!isset($_SESSION['user_id'])) {
     echo "User not logged in. Please log in first.";
     exit();
 }
 
-$login_id = $_SESSION['Login_ID'];
-$name = $_POST['name'];
-$email = $_POST['email'];
+$login_id = $_SESSION['user_id'];
+$name = sanitizeInput($_POST['name']);
+$email = sanitizeInput($_POST['email']);
 $password = null;
 $profile_img = null;
+
+$db = getDbConnection();
 
 // If password is being updated
 if (!empty($_POST['password'])) {
@@ -30,8 +43,8 @@ if (!empty($_POST['password'])) {
         $mail->isSMTP();
         $mail->Host = 'smtp.gmail.com';
         $mail->SMTPAuth = true;
-        $mail->Username = 'your-email@gmail.com'; // Replace with your Gmail
-        $mail->Password = 'your-app-password'; // Replace with your app password
+        $mail->Username = 'bartoloandreanicole@gmail.com'; // Replace with your Gmail
+        $mail->Password = 'goiv bphq wvic viny'; // Replace with your app password
         $mail->SMTPSecure = 'tls';
         $mail->Port = 587;
 
@@ -83,34 +96,27 @@ if (isset($_POST['auth_code'])) {
 
     if ($input_code == $_SESSION['auth_code']) {
         // Code matches, update the profile
-        $query = "UPDATE accounts SET name = ?, email = ? ";
-        if ($password) {
-            $query .= ", password = ? ";
-        }
-        if ($profile_img) {
-            $query .= ", profile_img = ? ";
-        }
-        $query .= "WHERE Login_ID = ?";
-
-        $stmt = $conn->prepare($query);
-
-        if ($password && $profile_img) {
-            $stmt->bind_param("ssssi", $name, $email, $password, $profile_img, $login_id);
-        } elseif ($password) {
-            $stmt->bind_param("sssi", $name, $email, $password, $login_id);
-        } elseif ($profile_img) {
-            $stmt->bind_param("sssi", $name, $email, $profile_img, $login_id);
-        } else {
-            $stmt->bind_param("ssi", $name, $email, $login_id);
-        }
-
-        if ($stmt->execute()) {
+        try {
+            $params = [$name, $email];
+            $query = "UPDATE accounts SET name = ?, email = ?";
+            
+            if ($password) {
+                $query .= ", password = ?";
+                $params[] = $password;
+            }
+            if ($profile_img) {
+                $query .= ", profile_img = ?";
+                $params[] = $profile_img;
+            }
+            
+            $query .= " WHERE Login_ID = ?";
+            $params[] = $login_id;
+            
+            $db->executeQuery($query, $params);
             echo "Profile updated successfully!";
-        } else {
-            echo "Error updating profile: " . $stmt->error;
+        } catch (Exception $e) {
+            echo "Error updating profile: " . $e->getMessage();
         }
-
-        $stmt->close();
     } else {
         echo "Invalid authentication code. Please try again.";
     }

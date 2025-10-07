@@ -1,40 +1,88 @@
 <?php
 session_start();
-require 'db.php';  // Make sure to include the correct connection file
+require_once 'db_connection.php'; // Your database connection
 
-// Ensure the POST data exists
-if (isset($_POST['email']) && isset($_POST['password'])) {
-    $email = $_POST['email'];
+// Document routing for deployment - PHPMailer dependencies
+$base_path = $_SERVER['DOCUMENT_ROOT'] . '/CRAD/template/PHPMailer/src/';
+$phpmailer_path = dirname(__DIR__) . '/PHPMailer/src/';
+
+// Try deployment path first, fallback to development path
+if (file_exists($base_path . 'Exception.php')) {
+    require $base_path . 'Exception.php';
+    require $base_path . 'PHPMailer.php';
+    require $base_path . 'SMTP.php';
+} elseif (file_exists($phpmailer_path . 'Exception.php')) {
+    require $phpmailer_path . 'Exception.php';
+    require $phpmailer_path . 'PHPMailer.php';
+    require $phpmailer_path . 'SMTP.php';
+}
+
+use PHPMailer\PHPMailer\PHPMailer;
+use PHPMailer\PHPMailer\Exception;
+
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    $email = sanitizeInput($_POST['email']);
     $password = $_POST['password'];
+    
+    $db = getDbConnection();
+    
+    // Check if account exists
+    $user = $db->fetchOne("SELECT * FROM accounts WHERE email = ?", [$email]);
 
-    // Prepare the SQL statement
-    $stmt = $conn->prepare("SELECT Login_ID, password, is_verified FROM accounts WHERE email = ?");
-    $stmt->bind_param("s", $email);
-    $stmt->execute();
-    $stmt->bind_result($Login_ID, $hashed, $verified);
-    $stmt->fetch();
-    $stmt->close();
-
-    // Check if the account is verified
-    if (!$verified) {
-        die("Account not verified.");
-    }
-
-    // Verify the password
-    if (password_verify($password, $hashed)) {
-        // Set session variable for the user
-        $_SESSION['Login_ID'] = $Login_ID;  // Store Login_ID for backend use
-        $_SESSION['user'] = $email;  // Store email for user identification
-        
-        echo "Login successful.";
-
-        // Redirect to the dashboard
-        header("Location: /merchandising/Template/dashboard.php");
-        exit();  // Make sure to call exit() after header() to stop further execution
+    if (!$user) {
+        $_SESSION['login_error'] = "Account is not yet registered.";
+        header("Location: ../login.php");
+        exit();
     } else {
-        echo "Invalid credentials.";
+
+        if (password_verify($password, $user['password'])) {
+            // Always generate new authentication code
+            $new_auth_code = random_int(100000, 999999);
+
+            // Update authentication code
+            $db->executeQuery(
+                "UPDATE accounts SET auth_code = ?, is_verified = 0 WHERE Login_ID = ?", 
+                [$new_auth_code, $user['Login_ID']]
+            );
+
+            $mail = new PHPMailer(true);
+            try {
+                $mail->isSMTP();
+                $mail->Host       = 'smtp.gmail.com';
+                $mail->SMTPAuth   = true;
+                $mail->Username   = 'bartoloandreanicole@gmail.com'; // Your Gmail
+                $mail->Password   = 'goiv bphq wvic viny';        // Your App Password
+                $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+                $mail->Port       = 587;
+
+                $mail->setFrom('BSIT3215@gmail.com', '4106 ARTH ');
+                $mail->addAddress($user['email'], $user['name']);
+                $mail->isHTML(true);
+                $mail->Subject = 'Your Authentication Code';
+                $mail->Body    = "Your authentication code is: <b>$new_auth_code</b>";
+
+                $mail->send();
+            } catch (Exception $e) {
+                $_SESSION['login_error'] = "Error sending authentication email. Please try again.";
+                header("Location: ../login.php");
+                exit();
+            }
+
+            // Prepare session for verification
+            $_SESSION['email_for_verification'] = $user['email'];
+            $_SESSION['Login_ID_for_verification'] = $user['Login_ID'];
+            $_SESSION['auth_needed'] = true;
+
+            header("Location: ../login.php");
+            exit();
+        } else {
+            $_SESSION['login_error'] = "Email or password is incorrect.";
+            header("Location: ../login.php");
+            exit();
+        }
     }
 } else {
-    echo "Please enter both email and password.";
+    header("Location: ../login.php");
+    exit();
 }
 ?>

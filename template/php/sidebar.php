@@ -1,8 +1,62 @@
+<?php
+// Fetch user profile data
+session_start();
+require_once 'db_connection.php';
+
+// Initialize default values
+$user_name = 'Admin User';
+$user_role = 'Super Admin';
+$profile_image = 'https://placehold.co/40x40';
+
+// Check if user is logged in and fetch profile data
+if (isset($_SESSION['user_id'])) {
+    try {
+        $user_id = $_SESSION['user_id'];
+        $db = getDbConnection();
+        
+        $user = $db->fetchOne(
+            "SELECT Login_ID, Account_Type, name, email, img FROM accounts WHERE Login_ID = ? AND is_verified = 1", 
+            [$user_id]
+        );
+        
+        if ($user) {
+            
+            // Set user name
+            $user_name = !empty($user['name']) ? htmlspecialchars($user['name']) : 'Admin User';
+            
+            // Determine user role based on Account_Type
+            switch ($user['Account_Type']) {
+                case 1:
+                    $user_role = 'Super Admin';
+                    break;
+                case 2:
+                    $user_role = 'Admin';
+                    break;
+                case 3:
+                    $user_role = 'User';
+                    break;
+                default:
+                    $user_role = 'User';
+            }
+            
+            // Handle profile image
+            if (!empty($user['img'])) {
+                // Convert blob to base64 for display
+                $profile_image = 'data:image/jpeg;base64,' . base64_encode($user['img']);
+            }
+        }
+    } catch (Exception $e) {
+        // Keep default values if there's an error
+        error_log('Error fetching user profile: ' . $e->getMessage());
+    }
+}
+?>
+
 <div class="sidebar bg-gradient-to-b from-indigo-50 to-white w-64 flex flex-col border-r border-gray-200">
     <div class="px-4 py-6 flex-1 flex flex-col overflow-y-auto">
         <div class="flex items-center justify-center mb-8 px-2">
             <div>
-                <img src="../assets/img/sms-logo.png" alt="University Logo" class="h-16">
+                <img src="img/sms.png" alt="University Logo" class="h-16">
             </div>
             <h4 class="font-bold text-indigo-800 text-lg">SMS Admin</h4>
         </div>
@@ -10,7 +64,7 @@
         <nav class="flex-1">
             <div class="mb-4">
                 <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider px-2 mb-1">Main</p>
-                <a href="#" class="sidebar-item active flex items-center px-2 py-3 rounded-lg font-medium">
+                <a href="dashboard.php" class="sidebar-item active flex items-center px-2 py-3 rounded-lg font-medium">
                     <i class="fas fa-tachometer-alt mr-3 text-indigo-600"></i>
                     <span>Dashboard</span>
                 </a>
@@ -94,19 +148,66 @@
         </nav>
     </div>
 
-    <div class="p-4 border-t border-gray-200">
+    <div class="p-4 border-t border-gray-200 relative">
         <div class="flex items-center p-3 bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow">
             <div class="relative">
-                <img src="https://placehold.co/40x40" alt="Admin profile" class="rounded-full mr-3 border-2 border-indigo-200">
+                <img src="<?php echo $profile_image; ?>" alt="<?php echo $user_name; ?> profile" class="rounded-full mr-3 border-2 border-indigo-200 w-10 h-10 object-cover">
                 <span class="absolute bottom-0 right-3 h-3 w-3 bg-green-500 rounded-full border-2 border-white"></span>
             </div>
             <div class="flex-1">
-                <p class="text-sm font-medium">Admin User</p>
-                <p class="text-xs text-gray-500">Super Admin</p>
+                <p class="text-sm font-medium"><?php echo $user_name; ?></p>
+                <p class="text-xs text-gray-500"><?php echo $user_role; ?></p>
             </div>
-            <button class="text-gray-400 hover:text-indigo-600 transition-colors">
-                <i class="fas fa-ellipsis-v"></i>
-            </button>
+            <div class="relative">
+                <button id="userMenuButton" class="text-gray-400 hover:text-indigo-600 transition-colors focus:outline-none">
+                    <i class="fas fa-ellipsis-v"></i>
+                </button>
+                
+                <!-- Dropdown Menu -->
+                <div id="userDropdown" class="hidden absolute bottom-full right-0 mb-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
+                    <div class="py-2">
+                        <a href="#" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 transition-colors">
+                            <i class="fas fa-user-circle mr-3 text-gray-400"></i>
+                            <span>Account Settings</span>
+                        </a>
+                        <div class="border-t border-gray-100 my-1"></div>
+                        <a href="php/logout.php" class="flex items-center px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors">
+                            <i class="fas fa-sign-out-alt mr-3 text-red-500"></i>
+                            <span>Logout</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
+
+    <!-- JavaScript for dropdown functionality -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const userMenuButton = document.getElementById('userMenuButton');
+            const userDropdown = document.getElementById('userDropdown');
+            
+            if (userMenuButton && userDropdown) {
+                // Toggle dropdown on button click
+                userMenuButton.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    userDropdown.classList.toggle('hidden');
+                });
+                
+                // Close dropdown when clicking outside
+                document.addEventListener('click', function(e) {
+                    if (!userMenuButton.contains(e.target) && !userDropdown.contains(e.target)) {
+                        userDropdown.classList.add('hidden');
+                    }
+                });
+                
+                // Close dropdown when pressing Escape key
+                document.addEventListener('keydown', function(e) {
+                    if (e.key === 'Escape') {
+                        userDropdown.classList.add('hidden');
+                    }
+                });
+            }
+        });
+    </script>
 </div>
