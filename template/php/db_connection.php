@@ -5,7 +5,7 @@
  */
 
 class DatabaseConnection {
-    private $host = '153.92.15.81';
+    private $host = 'localhost';
     private $username = 'u514031374_csm';
     private $password = 'csmP@55w0rd';
     private $database = 'u514031374_csm';
