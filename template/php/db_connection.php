@@ -5,10 +5,10 @@
  */
 
 class DatabaseConnection {
-    private $host = 'localhost';
-    private $username = 'root';
-    private $password = '';
-    private $database = 'crad_curriculum';
+    private $host = '153.92.15.81';
+    private $username = 'u514031374_csm';
+    private $password = 'csmP@55w0rd';
+    private $database = 'u514031374_csm';
     private $connection;
     
     public function __construct() {
